@@ -1,0 +1,187 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  User
+  Founder
+}
+
+enum ProjectCategory {
+  None
+  Robot
+  Farm
+}
+
+enum ProjectStage {
+  Concept
+  Invested
+  MVP
+}
+
+enum ContactType {
+  Investor
+  Collaborator
+}
+
+enum AuthProvider {
+  Local
+  Google
+}
+
+// ============================================
+// MODELS
+// ============================================
+
+model User {
+  id                 String   @id @default(uuid())
+  firstName          String
+  lastName           String?
+  email              String   @unique
+  profileSrc         String?
+  bio                String?
+  phoneNumber        String?
+  aboutMeDescription String?
+  portfolioSrc       String?
+  facebookSrc        String?
+  instagramSrc       String?
+  tiktokSrc          String?
+  linkedinSrc        String?
+  role               UserRole @default(User)
+  isVerified         Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  accounts          Account[]
+  projects          Project[]
+  savedProjects     SavedProject[]
+  contactedProjects ContactedProject[]
+  subscriptions     Subscription[]
+  otps              Otp[]
+  sessions          Session[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String       @id @default(uuid())
+  userId            String
+  provider          AuthProvider
+  providerAccountId String
+  passwordHash      String?
+  accessToken       String?
+  refreshToken      String?
+  expiresAt         DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Project {
+  id                  String          @id @default(uuid())
+  userId              String
+  title               String
+  tagline             String?
+  category            ProjectCategory @default(None)
+  stage               ProjectStage    @default(Concept)
+  description         String          @db.Text
+  scope               String?         @db.Text
+  collaboratorsWant   String[]
+  keyResponsibilities String[]
+  funding             Int?
+  benefitOffers       String[]
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  savedBy     SavedProject[]
+  contactedBy ContactedProject[]
+
+  @@map("projects")
+}
+
+model SavedProject {
+  id        String   @id @default(uuid())
+  userId    String
+  projectId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@map("saved_projects")
+}
+
+model ContactedProject {
+  id          String      @id @default(uuid())
+  userId      String
+  projectId   String
+  message     String      @db.Text
+  role        String
+  contactType ContactType
+  createdAt   DateTime    @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@map("contacted_projects")
+}
+
+model Subscription {
+  id         String   @id @default(uuid())
+  userId     String
+  isDisabled Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  userId    String
+  code      String
+  isUsed    Boolean  @default(false)
+  expiredAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("otps")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  expiredAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
